@@ -76,16 +76,21 @@ processed = function(url)
 end
 
 find_item = function(url)
-  if item_map[url] then
-    local raw = item_map[url]
+  local raw = item_map[url]
+  if not raw and string.sub(url, 1, 12) == "item-name://" then
+    raw = string.sub(url, 13)
+  end
+  if raw then
     local uid = string.match(raw, "^uploader:([A-Za-z0-9_.%-]+)$")
     if uid then
       return {["type"] = "uploader", ["value"] = uid, ["raw"] = raw}
     end
   end
-  local uid = string.match(url, "^https?://ogauploader%.com/u/([A-Za-z0-9_.%-]+)")
-  if uid then
-    return {["type"] = "uploader", ["value"] = uid, ["raw"] = "uploader:" .. uid}
+  if not item_name then
+    local uid = string.match(url, "^https?://ogauploader%.com/u/([A-Za-z0-9_.%-]+)")
+    if uid then
+      return {["type"] = "uploader", ["value"] = uid, ["raw"] = "uploader:" .. uid}
+    end
   end
   return nil
 end
@@ -146,6 +151,7 @@ wget.callbacks.get_urls = function(file, url, is_css, iri)
   -- Uploader listing (/u/<name>?per=...)
   local uname = string.match(url, "^https?://ogauploader%.com/u/([A-Za-z0-9_.%-]+)%?")
   if uname then
+    extract_outlinks(html)
     for fid in string.gmatch(html, '<a href="/u/[A-Za-z0-9_.%-]+/(%d+)">') do
       queue_url("https://ogauploader.com/u/" .. uname .. "/" .. fid)
     end
@@ -153,6 +159,7 @@ wget.callbacks.get_urls = function(file, url, is_css, iri)
 
   -- File detail page (/u/<name>/<id>)
   if string.match(url, "^https?://ogauploader%.com/u/[A-Za-z0-9_.%-]+/%d+$") then
+    extract_outlinks(html)
     if not string.find(html, "ダウンロードパスワード</th><td>あり", 1, true) then
       local direct = string.match(html, 'id="direct%-link"[^>]*value="(https://ogaup%.net/[^"]+)"')
       if direct then
