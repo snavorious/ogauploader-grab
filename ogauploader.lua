@@ -94,11 +94,10 @@ find_item = function(url)
       return {["type"] = "uploader", ["value"] = uid, ["raw"] = raw}
     end
   end
-  if not item_name then
-    local uid = string.match(url, "^https?://ogauploader%.com/u/([A-Za-z0-9_.%-]+)")
-    if uid then
-      return {["type"] = "uploader", ["value"] = uid, ["raw"] = "uploader:" .. uid}
-    end
+  -- See newsmth: redirect attribution must run for every URL in a batch.
+  local uid = string.match(url, "^https?://[%w%-%.]*ogauploader%.com/u/([A-Za-z0-9_.%-]+)")
+  if uid then
+    return {["type"] = "uploader", ["value"] = uid, ["raw"] = "uploader:" .. uid}
   end
   return nil
 end
